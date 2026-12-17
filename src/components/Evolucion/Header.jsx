@@ -6,7 +6,7 @@ import { usePaciente } from '../../config/PacienteContext'
 import { useGlobalContext } from '../../config/GlobalContext';
 
 
-const Header = ({ resetAndLoad, insertarEvaluacionEntidad, handlePrint, insertarEvaluacionFormatos, datosFormato, formatoSeleccionado, handlePruebaDeFormatosClick }) => {
+const Header = ({ resetAndLoad, insertarEvaluacionEntidad, handlePrint }) => {
     const navigate = useNavigate();
     const { setDocumentoPaciente } = usePaciente(); // Acceder a setDocumentoPaciente desde el contexto
     const { resetComponents } = useGlobalContext();
@@ -25,13 +25,6 @@ const Header = ({ resetAndLoad, insertarEvaluacionEntidad, handlePrint, insertar
         navigate('/');
     };
 
-    const handleGuardarFormato = () => {
-        if (datosFormato && formatoSeleccionado) {
-            insertarEvaluacionFormatos(datosFormato, formatoSeleccionado);
-        } else {
-            console.error("No hay datos para guardar.");
-        }
-    };
     return (
         <StyledHeader>
             <button id="toggleSidebar">☰</button>
@@ -40,7 +33,6 @@ const Header = ({ resetAndLoad, insertarEvaluacionEntidad, handlePrint, insertar
             <button onClick={handlePrint}>Imprimir</button> 
             <button id="guardarHistoria" onClick={insertarEvaluacionEntidad}>Guardar</button>
             <button id="guardarcerrarHistoria">Guardar y Cerrar</button>
-            <button id="guardarFormato" onClick={handlePruebaDeFormatosClick}>Guardar Formato</button>
             <button onClick={handleLogout}>Salir</button>
         </StyledHeader>
     );

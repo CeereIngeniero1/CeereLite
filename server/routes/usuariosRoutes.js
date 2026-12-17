@@ -59,9 +59,10 @@ import fs from "fs";
 import path from "path";
 import { Router } from "express";
 import { poolPromise } from "../db.js"; // Importamos poolPromise para la conexión de base de datos
-import { servidor, port } from "../../src/config/config.js";
 
 const router = Router();
+const servidor = process.env.API_HOST || "localhost";
+const port = Number(process.env.PORT || 3001);
 
 router.get("/infousuarios", async (req, res) => {
   try {

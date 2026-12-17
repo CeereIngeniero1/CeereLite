@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Smoke tests (SKIP_SMOKE=1 sin SQL Server en runner)
+        run: npm run test:smoke
+        env:
+          SKIP_SMOKE: '1'
+          DB_SERVER: '127.0.0.1'
+          DB_USER: 'x'
+          DB_PASSWORD: 'x'
+          DB_NAME: 'x'

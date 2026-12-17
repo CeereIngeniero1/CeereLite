@@ -1,3 +1,14 @@
+# CeereLite
+
+Aplicación web (React + Vite) y API Express + SQL Server.
+
+**Guía de instalación y operación:** [docs/DESARROLLO.md](docs/DESARROLLO.md)
+
+---
+
+El contenido siguiente de este archivo son scripts SQL históricos / migraciones documentadas en el repositorio.
+
+
 USE CeereSio;
 GO
 

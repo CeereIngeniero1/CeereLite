@@ -1,9 +1,27 @@
-import { servidor } from "../config/config";
-import { port } from "../config/config";
+import { servidor, port } from '../config/config';
+
+const baseUrl = `http://${servidor}:${port}`;
+const DEFAULT_TIMEOUT_MS = 30000;
+
+/**
+ * Fetch con abort por tiempo máximo (evita colgados indefinidos).
+ * @param {string} url
+ * @param {RequestInit} [options]
+ * @param {number} [timeoutMs]
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+        clearTimeout(id);
+    }
+}
 
 export const loginUser = async (username, password) => {
     try {
-        const response = await fetch(`http://${servidor}:${port}/api/login`, {
+        const response = await fetchWithTimeout(`${baseUrl}/api/login`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -26,7 +44,7 @@ export const loginUser = async (username, password) => {
 
 export const fetchData = async (endpoint) => {
     try {
-        const response = await fetch(`http://${servidor}:${port}/api${endpoint}`);
+        const response = await fetchWithTimeout(`${baseUrl}/api${endpoint}`);
         if (!response.ok) {
             throw new Error(`Error al obtener datos de ${endpoint}: ${response.statusText}`);
         }
@@ -36,5 +54,3 @@ export const fetchData = async (endpoint) => {
         throw error;
     }
 };
-
-

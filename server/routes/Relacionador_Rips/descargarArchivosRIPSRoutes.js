@@ -10,6 +10,9 @@ const router = express.Router();
 import { pipeline } from 'stream';
 const pipelineAsync = promisify(pipeline);
 
+const INTERNAL_API_BASE = (process.env.INTERNAL_API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3001}`).replace(/\/$/, '');
+const apiUrl = (pathname) => `${INTERNAL_API_BASE}/api${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
+
 router.get('/usuarios/rips', async (req, res) => {
     const fechaInicio = req.query.fechaInicio
     const fechaFin = req.query.fechaFin
@@ -147,7 +150,7 @@ router.get('/usuarios/rips', async (req, res) => {
     
                 for (const usuario of consulta.usuarios) {
                     try {
-                        const consultasResponse = await fetch(`http://localhost:3000/RIPS/servicios/rips/${originalNumFactura}/${usuario.numDocumentoIdentificacion}/${fechaInicio}/${fechaFin}/${ResolucionesRips}`);
+                        const consultasResponse = await fetch(apiUrl(`/servicios/rips/${originalNumFactura}/${usuario.numDocumentoIdentificacion}/${fechaInicio}/${fechaFin}/${ResolucionesRips}`));
                         const consultasData = await consultasResponse.json();
     
                         if (consultasData.length > 0) {
@@ -160,7 +163,7 @@ router.get('/usuarios/rips', async (req, res) => {
                     }
     
                     try {
-                        const procedimientosResponse = await fetch(`http://localhost:3000/RIPS/serviciosAP/rips/${originalNumFactura}/${usuario.numDocumentoIdentificacion}/${fechaInicio}/${fechaFin}/${ResolucionesRips}`);
+                        const procedimientosResponse = await fetch(apiUrl(`/serviciosAP/rips/${originalNumFactura}/${usuario.numDocumentoIdentificacion}/${fechaInicio}/${fechaFin}/${ResolucionesRips}`));
                         const procedimientosData = await procedimientosResponse.json();
     
                         if (procedimientosData.length > 0) {
@@ -377,12 +380,14 @@ const descomprimirZip = async (rutaZips, rutaBaseDestino) => {
 };
 
 router.post('/generar-zip', async (req, res) => {
-    // Extrae los parámetros de la URL
     const { fechaInicio, fechaFin, prefijo } = req.query;
-    // Extrae `data` del cuerpo de la solicitud
     const data = req.body;
-    console.log("Datos recibidos en /generar-zip:", data); // Imprime los datos recibidos
-    // Cambia req.query por req.body si los datos vienen en el cuerpo de la petición
+    console.log('Datos recibidos en /generar-zip:', data);
+
+    if (!Array.isArray(data)) {
+        return res.status(400).json({ error: 'Se esperaba un array JSON en el cuerpo de la petición' });
+    }
+
     const zip = new JSZip();
 
     // Agrupar por numFactura y combinar documentos
@@ -422,24 +427,24 @@ router.post('/generar-zip', async (req, res) => {
     const nombreCarpetaDeAlmacenadoJSON = `${fechaInicio} --- ${fechaFin}`;
 
     try {
-        // Generar el archivo ZIP
         const content = await zip.generateAsync({ type: 'nodebuffer' });
-        fs.writeFileSync(rutaArchivo, content);
-        res.json({ mensaje: 'Archivo ZIP generado y almacenado', ruta: rutaArchivo });
+        await fs.promises.mkdir(path.dirname(rutaArchivo), { recursive: true });
+        await fs.promises.writeFile(rutaArchivo, content);
 
-        // Descomprimir los archivos ZIP
-        const rutasZips = [rutaArchivo]; // Aquí se pueden agregar más rutas de archivos ZIP
+        const rutasZips = [rutaArchivo];
         const rutaBaseDestino = path.join('C:', 'CeereSio', 'RIPS_2275', 'ARCHIVOS_RIPS_JSON');
         await descomprimirZip(rutasZips, rutaBaseDestino);
 
-        // Crear carpeta para los XMLs
         const NombreArchivoIgualdadCarpetaParaXMLS = `${prefijo} --- ${fechaInicio} --- ${fechaFin}`;
         const IgualdadCarpetaParaXMLS = path.join('C:', 'CeereSio', 'RIPS_2275', 'XMLS', NombreArchivoIgualdadCarpetaParaXMLS);
-        fs.mkdirSync(IgualdadCarpetaParaXMLS, { recursive: true });
+        await fs.promises.mkdir(IgualdadCarpetaParaXMLS, { recursive: true });
 
+        res.json({ mensaje: 'Archivo ZIP generado y almacenado', ruta: rutaArchivo });
     } catch (error) {
         console.error('Error al generar o almacenar el archivo ZIP:', error);
-        res.status(500).send('Error interno al generar el archivo ZIP');
+        if (!res.headersSent) {
+            res.status(500).json({ error: 'Error interno al generar el archivo ZIP' });
+        }
     }
 });
 

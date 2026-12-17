@@ -1,8 +1,10 @@
+import 'dotenv/config';
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { sql, poolPromise } from '../db.js'; // Importamos el poolPromise y sql
 
 const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET || 'secretKey';
 
 router.post('/login', async (req, res) => {
     const { username, password } = req.body;
@@ -29,7 +31,7 @@ router.post('/login', async (req, res) => {
         const user = result.recordset[0];
         const token = jwt.sign(
             { username: user['Nombre de Usuario'], documentoEntidad: user['Documento Entidad'] },
-            'secretKey',
+            JWT_SECRET,
             { expiresIn: '10h' }
         );
         console.log('Token generado:', token); // Mensaje de consola con el token generado

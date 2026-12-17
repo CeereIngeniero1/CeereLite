@@ -321,7 +321,7 @@ router.get('/Cie', async (req, res) => {
     } catch (error) {
         console.log(`HOLA, CONSULTANDO... ${error.message}`);
         res.status(500).json({ error: error.message });
-    };
+    }
 });
 
 // TODA LA FUNCIONALIDAD PARA TRABAJAR CON LOS RIPS POR DEFECTO, TANTO AP COMO AC
@@ -385,7 +385,7 @@ router.post('/InsertarRipsPorDefecto', async (req, res) => {
     } catch (error) {
         res.status(500).json({ error: error.message });
         console.log(`HOLA, ERROR AL GUARDAR... ${error.message}`);
-    };
+    }
 });
 
 router.post('/ActualizarRipsPorDefecto', async (req, res) => {
@@ -480,6 +480,6 @@ router.get('/ConsultarRipsPorDefecto', async (req, res) => {
         }
     } catch (error) {
         res.status(500).json({ error: error.message });
-    };
+    }
 });
 export default router;

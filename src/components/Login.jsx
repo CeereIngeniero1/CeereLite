@@ -34,7 +34,19 @@ const Login = ({ setIsAuthenticated }) => {
         } else {
             try {
                 const { token, userLevel, documentoEntidad, nombreUsuario } = await loginUser(username, password);
-                const { exp } = JSON.parse(atob(token.split('.')[1]));
+
+                let exp;
+                try {
+                    const parts = token.split('.');
+                    if (parts.length !== 3) throw new Error('Token mal formado');
+                    const payload = JSON.parse(atob(parts[1]));
+                    if (typeof payload.exp !== 'number') throw new Error('Token sin exp');
+                    exp = payload.exp;
+                } catch (decodeErr) {
+                    console.error(decodeErr);
+                    toast.error('Respuesta de sesión inválida', { position: 'top-center', autoClose: 2000 });
+                    return;
+                }
 
                 // Guardar token y detalles del usuario
                 setDocumentoEntidad(documentoEntidad);
@@ -89,7 +101,12 @@ const Login = ({ setIsAuthenticated }) => {
                 confirmButtonText: 'Seleccionar',
                 confirmButtonColor: '#3085d6',
                 preConfirm: () => {
-                    const empresaSeleccionada = document.getElementById('EmpresaATrabajar').value;
+                    const el = document.getElementById('EmpresaATrabajar');
+                    if (!el) {
+                        Swal.showValidationMessage('No se encontró el selector de empresa');
+                        return false;
+                    }
+                    const empresaSeleccionada = el.value;
                     if (!empresaSeleccionada) {
                         Swal.showValidationMessage('Debe seleccionar una empresa');
                     }
@@ -98,6 +115,10 @@ const Login = ({ setIsAuthenticated }) => {
             }).then((result) => {
                 if (result.isConfirmed) {
                     const selectElement = document.getElementById('EmpresaATrabajar');
+                    if (!selectElement) {
+                        console.error('No se encontró el selector de empresa');
+                        return;
+                    }
                     const documentoEmpresaSeleccionada = selectElement.value;
                     const nombreEmpresaSeleccionada = selectElement.options[selectElement.selectedIndex].text;
 

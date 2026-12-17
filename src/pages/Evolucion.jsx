@@ -4,14 +4,10 @@ import Main from '../components/Evolucion/Main';
 import Footer from '../components/Evolucion/Footer';
 import '../styles/Evolucion.css';
 import Swal from 'sweetalert2';
-import { useEmpresa } from '../config/EmpresaContext';
 import { usePaciente } from '../config/PacienteContext';
 import { EvolucionProvider } from '../config/EvolucionContext';
 import { GlobalProvider } from '../config/GlobalContext';
 import { MensajeDeCarga } from '../components/Alerts/MensajeDeCarga';
-import { servidor, port } from '../config/config';
-import { useUsuario } from '../config/UsuarioContext';
-import axios from 'axios';
 import { useLocation } from 'react-router-dom'; // Importa useLocation
 
 export function Evolucion() {
@@ -21,10 +17,6 @@ export function Evolucion() {
     // const docEmpresa = empresaSeleccionada.documentoEmpresa;
 
     const { documentoPaciente, setDocumentoPaciente } = usePaciente();
-    const { empresaSeleccionada } = useEmpresa();
-
-    const docEmpresa = empresaSeleccionada.documentoEmpresa;
-
 
     const location = useLocation(); // Obtén la ubicación
     const { documentoPaciente: documentoDesdeTabla } = location.state || {}; // Extrae el documento
@@ -54,8 +46,7 @@ export function Evolucion() {
     const [selectedCIE, setSelectedCIE] = useState([]);
     const [selectedCIE2, setSelectedCIE2] = useState([]);
 
-    //CONSTANTE DE MAIN
-    const { documentoEntidad, nombreUsuario } = useUsuario();
+    //CONSTANTE DE MAIN (Footer usa sus propios contextos)
     const [datosPaciente, setDatosPaciente] = useState({
         nombre: '',
         identificacion: '',
@@ -83,52 +74,6 @@ export function Evolucion() {
     // CONSTANTES DE ALMACENAN LA FIRMA EN BASE64
     const [firmaPaciente, setFirmaPaciente] = useState(null);
     const [firmaProfesional, setFirmaProfesional] = useState(null);
-
-    const footer = { tipoRIPS, selectedTipoRips, selectedEntidad, selectedViaIngreso, selectedModalidad, selectedGrupoServicios, selectedServicio, selectedFinalidad, selectedCausa, selectedTipoDiag, selectedCUPS, selectedCUPS2, selectedCIE, selectedCIE2 }
-
-    const insertarEvaluacionFormatos = (diagnosticoGeneral, formatoData, datosPaciente, footer) => {
-        if (!diagnosticoGeneral || !formatoData) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Por favor, completa todos los campos antes de continuar.',
-                confirmButtonColor: '#2c3e50',
-            });
-            return;
-        }
-        console.log('Footer:', footer); // Verifica el contenido del footer
-
-        const rutaArchivo = `\\Formatos HC\\${formatoData}`;
-        const payload = {
-            diagnosticoGeneral,
-            rutaArchivo,
-            docEmpresa,
-            documentoEntidad,
-            ...datosPaciente,
-            firmaPaciente,
-            ...footer
-        };
-
-        axios.post(`http://${servidor}:${port}/api/evolucion/formatos/insertar`, payload)
-            .then(response => {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Insertado correctamente',
-                    text: 'El formato ha sido insertado exitosamente.',
-                    confirmButtonColor: '#2c3e50',
-                });
-                console.log('Insertado correctamente:', response);
-            })
-            .catch(error => {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error al insertar',
-                    text: 'Ocurrió un error al intentar insertar el formato. Inténtalo nuevamente.',
-                    confirmButtonColor: '#2c3e50',
-                });
-                console.error('Error al insertar:', error);
-            });
-    };
 
     // console.log(`Las constantes del MAIN son: ${JSON.stringify(datosPaciente, null, 2)}`);
 
@@ -208,9 +153,6 @@ export function Evolucion() {
                     <Sidebar />
                     <div className="content">
                         <Main
-                            documentoPaciente={documentoPaciente}
-                            insertarEvaluacionFormatos={insertarEvaluacionFormatos}
-                            footer={footer}
                             datosPaciente={datosPaciente}
                             setDatosPaciente={setDatosPaciente}
                             firmaPaciente={firmaPaciente}

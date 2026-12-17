@@ -8,6 +8,10 @@ router.post('/insertarFactura', async (req, res) => {
 
     console.log('datos a insertar en factura son', req.body);
 
+    if (!Array.isArray(productos) || productos.length === 0) {
+        return res.status(400).json({ error: 'Se requiere al menos un producto en el arreglo productos' });
+    }
+
     const nroItems = productos.length;  // Número de productos
     const cantidadArticulos = productos.reduce((acc, prod) => acc + prod.cantidad, 0);
 

@@ -1,6 +1,6 @@
 import express from 'express';
 import { sql, poolPromise } from '../../db.js';
-import fs from 'fs';
+import { access, mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import soap from 'soap'
 const router = express.Router();
@@ -256,7 +256,7 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
         ContenidoCredenciales.push(...resultCredenciales.recordset);
 
         if (ContenidoCredenciales.length === 0) {
-            return res.status(500).send({ message: 'No se encontraron credenciales de WSDL asociadas a la empresa de trabajo.' });
+            return res.status(422).json({ message: 'No se encontraron credenciales de WSDL asociadas a la empresa de trabajo.' });
         }
 
         // Procesar facturas
@@ -273,13 +273,21 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
 
             const RutaVerificarSiExisteElXML = path.join('C:', 'CeereSio', 'RIPS_2275', 'XMLS', `${prefijo} --- ${fechainicial} --- ${fechafinal}`, `${factura.Prefijo}${factura.NoFactura}.xml`);
 
-            if (fs.existsSync(RutaVerificarSiExisteElXML)) {
+            let xmlYaExiste = false;
+            try {
+                await access(RutaVerificarSiExisteElXML);
+                xmlYaExiste = true;
+            } catch {
+                xmlYaExiste = false;
+            }
+
+            if (xmlYaExiste) {
                 console.log('El archivo XML ya existe:', RutaVerificarSiExisteElXML);
                 factura.estado = 'El archivo XML ya existe';
                 factura.filePath = RutaVerificarSiExisteElXML;
                 resultadosFinales.push(factura);
                 processedCount++;
-                processNextFactura(facturas[processedCount]);
+                void processNextFactura(facturas[processedCount]);
                 return;
             }
 
@@ -298,17 +306,17 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
                     factura.estado = 'Error creando el cliente SOAP';
                     resultadosFinales.push(factura);
                     processedCount++;
-                    processNextFactura(facturas[processedCount]);
+                    void processNextFactura(facturas[processedCount]);
                     return;
                 }
 
-                client['SERVICES-FACTURATECH']['SERVICES-FACTURATECHPort']['FtechAction.downloadXMLFile'](args, (err, result) => {
+                client['SERVICES-FACTURATECH']['SERVICES-FACTURATECHPort']['FtechAction.downloadXMLFile'](args, async (err, result) => {
                     if (err) {
                         console.error('Error llamando a FtechAction.downloadXMLFile:', err);
                         factura.estado = 'Error en la llamada SOAP';
                         resultadosFinales.push(factura);
                         processedCount++;
-                        processNextFactura(facturas[processedCount]);
+                        void processNextFactura(facturas[processedCount]);
                         return;
                     }
 
@@ -317,7 +325,7 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
                         factura.estado = 'Respuesta del servicio incompleta o nula';
                         resultadosFinales.push(factura);
                         processedCount++;
-                        processNextFactura(facturas[processedCount]);
+                        void processNextFactura(facturas[processedCount]);
                         return;
                     }
 
@@ -326,14 +334,14 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
 
                     const NotificarProblemasConAPI = false;
 
-                    if (code !== "201" && (error.toLowerCase().includes('password') || error.toLowerCase().includes('usuario'))) {
+                    if (code !== '201' && (error.toLowerCase().includes('password') || error.toLowerCase().includes('usuario'))) {
                         if (NotificarProblemasConAPI) {
                             console.error(`Error en la respuesta SOAP: Código ${code}, Error: ${error}`);
                         }
                         return res.status(200).send({ message: `Error en la respuesta SOAP: Código ${code}, Error: ${error}` });
                     }
 
-                    if (code === "409" || error.toLowerCase().includes('no ha sido procesado')) {
+                    if (code === '409' || error.toLowerCase().includes('no ha sido procesado')) {
                         factura.estado = error;
                     } else {
                         factura.estado = 'XML guardado exitosamente';
@@ -346,7 +354,7 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
                         factura.estado = error;
                         resultadosFinales.push(factura);
                         processedCount++;
-                        processNextFactura(facturas[processedCount]);
+                        void processNextFactura(facturas[processedCount]);
                         return;
                     }
 
@@ -354,34 +362,25 @@ router.post('/descargarxmls-api-facturatech/:prefijo/:fechainicial/:fechafinal/:
                         const base64Data = resourceData.$value;
                         const xmlData = Buffer.from(base64Data, 'base64').toString('utf8');
                         const carpetaPath = path.join('C:', 'CeereSio', 'RIPS_2275', 'XMLS', `${prefijo} --- ${fechainicial} --- ${fechafinal}`);
-                        fs.mkdirSync(carpetaPath, { recursive: true });
+                        await mkdir(carpetaPath, { recursive: true });
                         const filePath = path.join(carpetaPath, `${args.prefijo}${args.folio}.xml`);
 
-                        fs.writeFile(filePath, xmlData, { encoding: 'utf8' }, (err) => {
-                            if (err) {
-                                console.error('Error guardando archivo XML:', err);
-                                factura.estado = 'Error guardando archivo XML';
-                            } else {
-                                console.log('Archivo XML guardado exitosamente:', filePath);
-                                factura.filePath = filePath;
-                                factura.estado = 'XML guardado exitosamente';
-                            }
-                            resultadosFinales.push(factura);
-                            processedCount++;
-                            processNextFactura(facturas[processedCount]);
-                        });
-                    } catch (error) {
-                        console.error('Error procesando los datos recibidos:', error);
-                        factura.estado = 'Error procesando los datos recibidos';
-                        resultadosFinales.push(factura);
-                        processedCount++;
-                        processNextFactura(facturas[processedCount]);
+                        await writeFile(filePath, xmlData, 'utf8');
+                        console.log('Archivo XML guardado exitosamente:', filePath);
+                        factura.filePath = filePath;
+                        factura.estado = 'XML guardado exitosamente';
+                    } catch (fileErr) {
+                        console.error('Error guardando archivo XML:', fileErr);
+                        factura.estado = 'Error guardando archivo XML';
                     }
+                    resultadosFinales.push(factura);
+                    processedCount++;
+                    void processNextFactura(facturas[processedCount]);
                 });
             });
         };
 
-        processNextFactura(facturas[0]);
+        void processNextFactura(facturas[0]);
     } catch (error) {
         console.error('Error inesperado:', error);
         res.status(500).send('Error inesperado');

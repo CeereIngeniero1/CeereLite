@@ -196,7 +196,7 @@ router.post('/facturaCero/:documentoEmpresaSeleccionada', async (req, res) => {
             console.log('Actualización ejecutada con éxito');
             res.json({ idFactura });
         } else {
-            res.status(500).json({ error: 'No se encontró ninguna factura con [No Factura] = 0000000' });
+            res.status(404).json({ error: 'No se encontr? ninguna factura con [No Factura] = 0000000 para esta empresa' });
         }
     } catch (error) {
         console.error('Error inesperado:', error.message);

@@ -27,7 +27,7 @@ router.post('/insertarResolucion', async (req, res) => {
                 VALUES (@docEmpresa, @resolucion, @fechaInicio, @fechaFin, @prefijo, @noInicio, @noFin, 7)
             `);
 
-        res.status(200).send("Compromiso agendado exitosamente");
+        res.status(200).send('Resolución creada exitosamente');
     } catch (error) {
         console.error('Error al insertar la resolución:', error);
         res.status(500).send("Error al insertar la resolución");

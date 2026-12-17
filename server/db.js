@@ -1,26 +1,29 @@
-import fs from 'fs';
 import sql from 'mssql';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Leer la configuración desde un archivo .ini o de otra fuente
-const filePath = 'C:/CeereSio/CRInfo.ini';
-const fileContent = fs.readFileSync(filePath, 'utf-8');
-const dataSourceLine = fileContent.split('\n').find(line => line.includes('DataSource'));
-const dataSourceValue = dataSourceLine.split('=')[1].split('\\')[0].trim();
-// Buscar la línea que contiene exactamente Catalog
-const CatalogLine = fileContent.split('\n').find(line => line.trim().startsWith('Catalog='));
-const CatalogLineValue = CatalogLine.split('=')[1].split('\\')[0].trim();
-console.log(CatalogLineValue);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootEnvPath = path.resolve(__dirname, '../.env');
+
+dotenv.config({ path: rootEnvPath });
+
+const parseBoolean = (value, fallback) => {
+    if (value === undefined) return fallback;
+    return value.toLowerCase() === 'true';
+};
 
 // Configuración de la base de datos
 const config = {
-    server: dataSourceValue,
-    user: 'CeereRIPS',
-    password: 'crsoft',
-    database: CatalogLineValue,
-    port: 1433,
+    server: process.env.DB_SERVER || 'localhost',
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    port: Number(process.env.DB_PORT || 1433),
     options: {
-        encrypt: false, // Cambia a true si usas cifrado
-        trustServerCertificate: true
+        encrypt: parseBoolean(process.env.DB_ENCRYPT, false),
+        trustServerCertificate: parseBoolean(process.env.DB_TRUST_SERVER_CERTIFICATE, true)
     }
 };
 

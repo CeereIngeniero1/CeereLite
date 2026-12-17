@@ -54,7 +54,12 @@ export function Home() {
                     confirmButtonText: 'IR',
                     confirmButtonColor: '#2c3e50',
                     preConfirm: () => {
-                        const empresaSeleccionada = document.getElementById('EmpresaATrabajar').value;
+                        const el = document.getElementById('EmpresaATrabajar');
+                        if (!el) {
+                            Swal.showValidationMessage('No se encontró el selector de empresa');
+                            return false;
+                        }
+                        const empresaSeleccionada = el.value;
                         if (!empresaSeleccionada) {
                             Swal.showValidationMessage('Debe seleccionar una empresa');
                         }
@@ -63,6 +68,10 @@ export function Home() {
                 }).then((result) => {
                     if (result.isConfirmed) {
                         const selectElement = document.getElementById('EmpresaATrabajar');
+                        if (!selectElement) {
+                            console.error('No se encontró el selector de empresa');
+                            return;
+                        }
                         const documentoEmpresaSeleccionada = selectElement.value;
                         const nombreEmpresaSeleccionada = selectElement.options[selectElement.selectedIndex].text;
 
@@ -82,9 +91,12 @@ export function Home() {
         fetchEmpresas();
     }, [setEmpresaSeleccionada, empresaSeleccionada]);
 
-    const docEmpresa = empresaSeleccionada.documentoEmpresa;
+    const docEmpresa = empresaSeleccionada?.documentoEmpresa ?? '';
 
     useEffect(() => {
+        if (!docEmpresa) {
+            return;
+        }
         const fetchImage = async () => {
             try {
                 const response = await axios.get(`http://${servidor}:${port}/api/get-image/${docEmpresa}`);

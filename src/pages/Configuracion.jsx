@@ -10,14 +10,25 @@ export function Configuracion() {
     const { empresaSeleccionada } = useEmpresa();
     const [imageSrc, setImageSrc] = useState(null);
 
-
-    const docEmpresa = empresaSeleccionada.documentoEmpresa;
+    const docEmpresa = empresaSeleccionada?.documentoEmpresa ?? '';
 
     const handleImageUpload = (event) => {
         setSelectedImage(event.target.files[0]);
     };
 
     const handleSubmit = async () => {
+        if (!docEmpresa) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Empresa no seleccionada',
+                text: 'Seleccione una empresa en el inicio.',
+                confirmButtonColor: '#2c3e50',
+            });
+            return;
+        }
+        if (!selectedImage) {
+            return;
+        }
         // Crear un objeto FileReader para cargar la imagen seleccionada
         const reader = new FileReader();
 
@@ -83,12 +94,17 @@ export function Configuracion() {
     };
 
     useEffect(() => {
-        fetchImage();
+        if (docEmpresa) {
+            fetchImage();
+        }
     }, [docEmpresa]);
 
     return (
         <div className="min-h-screen bg-gray-100 p-6">
             <h1 className="text-3xl font-bold mb-6 text-center">Configuración</h1>
+            {!docEmpresa && (
+                <p className="text-center text-amber-700 mb-4">Seleccione una empresa en el inicio para configurar el logo.</p>
+            )}
 
             {/* Grid para las secciones */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
@@ -104,7 +120,7 @@ export function Configuracion() {
                     <button
                         onClick={handleSubmit}
                         className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition duration-300"
-                        disabled={!selectedImage}
+                        disabled={!selectedImage || !docEmpresa}
                     >
                         Subir Imagen
                     </button>

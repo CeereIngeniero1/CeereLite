@@ -12,14 +12,13 @@ import styled from "styled-components";
 import PrintContent from '../../utils/PrintContent';
 import { useReactToPrint } from 'react-to-print';
 import Diagnosticos from './Evolucion Medica/Diagnosticos';
-import Formatos from './Formatos/Formatos';
-import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 // import Signatures from './Firmas/Firmas'; COMPONENTE PARA LAS FIRMAS DEL PACIENTE Y PROFESIONAL
 import { MODAL_RIPS_AC_POR_DEFECTO } from './ModalRipsPorDefecto/MODAL_RIPS_AC_POR_DEFECTO';
 
 
-function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPaciente, firmaPaciente, setFirmaPaciente, firmaProfesional, setFirmaProfesional }) {
+function Main({ datosPaciente, setDatosPaciente, firmaPaciente, setFirmaPaciente, firmaProfesional, setFirmaProfesional }) {
 
     const { empresaSeleccionada } = useEmpresa();
     const { idEvaluacion, setIdEvaluacion, tipoHC, setTipoHC } = useEvolucion();
@@ -41,7 +40,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
     });
 
     const [historiaClinica, setHistoriaClinica] = useState(null);
-    const [formatos, setFormatos] = useState('');
 
     // Convertir la fecha al formato yyyy-mm-dd
     const fechaNacimientoBack = datosPaciente.fechaNacimiento;
@@ -55,8 +53,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
 
             if (tipoHC === 'Fórmula Médica') {
                 url = `http://${servidor}:${port}/api/formula/${idEvaluacion}`;
-            } else if (tipoHC === 'Historia Clínica Formato') {
-                url = `http://${servidor}:${port}/api/formato-guardado/${idEvaluacion}`;
             } else {
                 url = `http://${servidor}:${port}/api/evolucion/${idEvaluacion}`;
             }
@@ -85,30 +81,7 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
             }
 
 
-            if (tipoHC === 'Historia Clínica Formato') {
-                const diagnosticoGeneral = datosEvaluacion['Diagnostico General'];
-                const rutaFormato = `C:/CeereSio${diagnosticoGeneral.replace(/\\/g, '/')}`;
-                const rutaFormatoCodificada = encodeURIComponent(rutaFormato);
-
-                const responseFormato = await fetch(`http://${servidor}:${port}/api/evolucion/formatos/formato-archivo?path=${rutaFormatoCodificada}`);
-                if (responseFormato.ok) {
-                    const contenidoFormato = await responseFormato.text();
-                    setDatosEvolucion({ ...datosEvaluacion, contenidoFormato });
-                } else if (responseFormato.status === 404) {
-                    setDatosEvolucion(prevState => ({
-                        ...prevState,
-                        idEvaluacion,
-                        contenidoFormato: null,
-                    }));
-                    setFormatoNoEncontrado(true);
-                    toast.error(`Formato no encontrado, contactese con administrador!`, { position: "top-center", autoClose: 1500 });
-                } else {
-                    console.warn('No se pudo obtener el archivo del formato');
-                    setDatosEvolucion({ ...datosEvaluacion, contenidoFormato: null });
-                }
-            } else {
-                setDatosEvolucion(datosEvaluacion);
-            }
+            setDatosEvolucion(datosEvaluacion);
         } catch (error) {
             console.error('Error fetching evaluation data:', error);
             setDatosEvolucion(prevState => ({
@@ -633,9 +606,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
         if (selectedValue === '2') {
             setTipoHC('Fórmula Médica');
             url = `http://${servidor}:${port}/api/formulas/${documentoPaciente}`;
-        } else if (selectedValue === '4') {
-            setTipoHC('Historia Clínica Formato');
-            url = `http://${servidor}:${port}/api/formatos-guardado/${documentoPaciente}`;
         } else if (selectedValue === '1') {
             setTipoHC('Evolución');
             url = `http://${servidor}:${port}/api/evoluciones/${documentoPaciente}`;
@@ -648,11 +618,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
                 throw new Error('Network response was not ok');
             }
             const data = await response.json();
-
-            // Manejamos el caso específico para el historial de formatos
-            if (selectedValue === '4') {
-                setFormatos(data);  // Aquí almacenamos el historial de formatos
-            }
 
         } catch (error) {
             console.error('Error fetching data:', error);
@@ -671,7 +636,9 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
         } else {
             return (
                 <select id="listaEvaluacion" className="inputCampos" onChange={handleSelectChangeHC}>
-                    {listas.evaluaciones.map(evaluacion => (
+                    {listas.evaluaciones
+                        .filter(evaluacion => String(evaluacion.idListaEvaluacion) !== '4')
+                        .map(evaluacion => (
                         <option key={evaluacion.idListaEvaluacion} value={evaluacion.idListaEvaluacion}>
                             {evaluacion.nombreListaEvaluacion}
                         </option>
@@ -1131,32 +1098,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
     const DiagGeneral = datosEvolucion['Diagnostico General'] || datosPaciente.diagGeneral || '';
     const DiagEspecifico = datosEvolucion['Diagnostico especifico'] || datosPaciente.diagEspecifico || '';
 
-    // ↓↓↓↓↓↓ ESTA PARTE DE ACÁ ES SOLO PARA EL MANEJO DE LOS FORMATOS ↓↓↓↓↓↓
-    const [datosFormato, setDatosFormato] = useState('');
-    const [formatoSeleccionado, setFormatoSeleccionado] = useState('');
-    const formatoRef = useRef(null); // Ref para Formatos
-    const [formatoNoEncontrado, setFormatoNoEncontrado] = useState(false);
-
-
-    const collectData = (datos, formato) => {
-        console.log('Datos recolectados en Main:', datos, formato); // Mostrar en consola los datos recolectados
-        setDatosFormato(datos);
-        setFormatoSeleccionado(formato);
-        insertarEvaluacionFormatos(datos, formato, datosPaciente, footer); // Aquí iría la lógica de inserción
-    };
-
-    const handlePruebaDeFormatosClick = () => {
-        if (formatoRef.current) {
-            const resultado = formatoRef.current.recolectarDatos(); // Llama la función de recolección de datos del componente Formatos
-            if (resultado) {
-                const { datos, formato } = resultado;
-                collectData(datos, formato); // Recolecta y pasa los datos a collectData
-            }
-        }
-    };
-    // ↑↑↑↑↑ESTA PARTE DE ACÁ ES SOLO PARA CAPTURAR LAS FIRMAS EN BASE64 ↑↑↑↑↑↑
-
-
     // Muestra las firmas en consola cuando se actualizan
 
     const prueba = () => {
@@ -1165,21 +1106,13 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
     }
 
 
-    // ↓↓↓↓↓↓ ESTA PARTE DE ACÁ ES SOLO PARA CAPTURAR LAS FIRMAS EN BASE64  ↓↓↓↓↓↓
-
-    // ↑↑↑↑↑ESTA PARTE DE ACÁ ES SOLO PARA EL MANEJO DE LOS FORMATOS ↑↑↑↑↑↑
-
     return (
         <MainContainer>
             <Header
                 onLoadHistoriaClick={fetchHistoriaClinica}
                 resetAndLoad={resetAndLoad}
                 insertarEvaluacionEntidad={insertarEvaluacionEntidad}
-                insertarEvaluacionFormatos={collectData} // Pasar collectData a Header
-                datosFormato={datosFormato} // Pasar los datos
-                formatoSeleccionado={formatoSeleccionado} // Pasar el formato
-                handlePrint={handlePrint}
-                handlePruebaDeFormatosClick={handlePruebaDeFormatosClick} />
+                handlePrint={handlePrint} />
 
             <div className="campos">
                 <div className="datos_hc">
@@ -1327,8 +1260,6 @@ function Main({ insertarEvaluacionFormatos, footer, datosPaciente, setDatosPacie
                             headerType="header2" // Usar header2 para el diagnóstico específico
                         />
                     </>
-                ) : selectedValue === '4' ? (
-                    <Formatos ref={formatoRef} onCollectAllData={collectData} datosEvolucion={datosEvolucion} />
                 ) : (
                     <div>Seleccione un tipo de evaluación para mostrar información.</div>
                 )}

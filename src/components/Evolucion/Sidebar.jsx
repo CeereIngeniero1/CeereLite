@@ -16,7 +16,6 @@ function Sidebar() {
     const [isLoading, setIsLoading] = useState(true);
     const { setIdEvaluacion, tipoHC } = useEvolucion();
     const [namePaciente, setNamePaciente] = useState('');
-    const [formatos, setFormatos] = useState([]);
 
 
     useEffect(() => {
@@ -26,15 +25,7 @@ function Sidebar() {
 
             if (!documentoPaciente) return;
             try {
-                if (tipoHC === 'Historia Clínica Formato') {
-                    const responseFormatos = await fetch(`http://${servidor}:${port}/api/formatos-guardado/${documentoPaciente}`);
-                    if (responseFormatos.ok) {
-                        const dataFormatos = await responseFormatos.json();
-                        setFormatos(dataFormatos);
-                    } else {
-                        console.warn('No se pudieron obtener los formatos guardados');
-                    }
-                } else if (tipoHC === 'Fórmula Médica') {
+                if (tipoHC === 'Fórmula Médica') {
                     const responseFormulas = await fetch(`http://${servidor}:${port}/api/formulas/${documentoPaciente}`);
                     if (responseFormulas.ok) {
                         const dataFormulas = await responseFormulas.json();
@@ -139,21 +130,6 @@ function Sidebar() {
         setIdEvaluacion(idEvaluacion);
     };
 
-    const handleFormatoClick = async (idEvaluacion) => {
-        setIdEvaluacion(idEvaluacion); // Asegúrate de establecer idEvaluacion aquí
-        try {
-            const response = await fetch(`http://${servidor}:${port}/api/formato-guardado/${idEvaluacion}`);
-            if (response.ok) {
-                const dataFormato = await response.json();
-                setEvoluciones(dataFormato); // Aquí puedes ajustar lo que necesites hacer con los datos del formato
-            } else {
-                console.warn('No se pudo obtener el formato guardado');
-            }
-        } catch (error) {
-            console.error('Error fetching formato guardado:', error);
-        }
-    };
-
     return (
         <SidebarContainer id="sidebar">
             <div className="sidebar">
@@ -187,25 +163,10 @@ function Sidebar() {
                     </div>
 
                     <div className="evolucionGroup overflow-x-hidden">
-                        <h4>{tipoHC === 'Historia Clínica Formato' ? 'Formatos Guardados' : 'Evoluciones'}</h4>
-                        <span>Total: {tipoHC === 'Historia Clínica Formato' ? formatos.length : evoluciones.length}</span>
+                        <h4>Evoluciones</h4>
+                        <span>Total: {evoluciones.length}</span>
 
-                        {tipoHC === 'Historia Clínica Formato' && formatos.length > 0 ? (
-                            formatos.map((item) => (
-                                <div
-                                    className="w-[165px]"
-                                    key={item.idEvolucion}
-                                    onClick={() => handleFormatoClick(item.idEvolucion)}
-                                >
-                                    <h4 className="w-[160px] break-words whitespace-normal">{item.nombreFormato}</h4>
-
-                                    {/* Verifica si fechaGuardado es una fecha válida antes de formatearla */}
-                                    <span>
-                                        {item.fechaEvolucion ? format(parseISO(item.fechaEvolucion), 'dd/MM/yyyy') : 'Fecha no disponible'}
-                                    </span>
-                                </div>
-                            ))
-                        ) : tipoHC !== 'Historia Clínica Formato' && evoluciones.length > 0 ? (
+                        {evoluciones.length > 0 ? (
                             evoluciones.map((item) => (
                                 <div
                                     key={item.idEvolucion}
@@ -230,7 +191,7 @@ function Sidebar() {
                                 </div>
                             ))
                         ) : (
-                            <p>{tipoHC === 'Historia Clínica Formato' ? 'No hay formatos guardados disponibles.' : 'No hay evoluciones disponibles.'}</p>
+                            <p>No hay evoluciones disponibles.</p>
                         )}
                     </div>
                 </div>

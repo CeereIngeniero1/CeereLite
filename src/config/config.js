@@ -1,2 +1,3 @@
-export const servidor = 'HPGRIS';
-export const port = 3001
+/** API base para llamadas HTTP desde el frontend (Vite: prefijo VITE_). */
+export const servidor = import.meta.env.VITE_API_HOST ?? 'localhost';
+export const port = Number(import.meta.env.VITE_API_PORT ?? 3001);
